@@ -88,6 +88,9 @@ func TestCleanupQueueBacksOffWhenNothingIsImportable(t *testing.T) {
 	if err := s.CleanupQueue(t.Context(), "arr"); err != nil {
 		t.Fatal(err)
 	}
+	// Advance past PR #445's per-instance/per-download cooldown so this test
+	// isolates PR #482's queue-presence backoff clearing.
+	s.manualImports = manualImportGuard{}
 	queued.Store(true)
 	if err := s.CleanupQueue(t.Context(), "arr"); err != nil {
 		t.Fatal(err)

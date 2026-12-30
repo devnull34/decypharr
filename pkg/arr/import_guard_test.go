@@ -18,7 +18,7 @@ func TestManualImportSendsEachRequestOnce(t *testing.T) {
 			if got := r.URL.Query().Get("downloadId"); got != "release-1" {
 				t.Errorf("downloadId = %q, want release-1", got)
 			}
-			_, _ = io.WriteString(w, `[{"path":"/downloads/release/episode.mkv","folderName":"release","series":{"id":10},"seasonNumber":1,"episodes":[{"id":20}]}]`)
+			_, _ = io.WriteString(w, `[{"path":"/downloads/release/episode.mkv","folderName":"release","series":{"id":10},"seasonNumber":1,"episodes":[{"id":20}],"quality":{"quality":{"id":4,"name":"HDTV-720p"}}}]`)
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v3/command":
 			commands.Add(1)
 			w.WriteHeader(http.StatusCreated)
