@@ -47,9 +47,15 @@ func (g *manualImportGuard) reserve(instance, downloadID string, now time.Time) 
 		attempts = make(map[string]time.Time)
 		g.lastAttempt[instance] = attempts
 	}
-	for id, attempted := range attempts {
-		if now.Sub(attempted) >= manualImportDownloadCooldown {
-			delete(attempts, id)
+	for inst, instAttempts := range g.lastAttempt {
+		for id, attempted := range instAttempts {
+			if now.Sub(attempted) >= manualImportDownloadCooldown {
+				delete(instAttempts, id)
+			}
+		}
+		if len(instAttempts) == 0 && inst != instance {
+			delete(g.lastAttempt, inst)
+			delete(g.nextAttempt, inst)
 		}
 	}
 	attempts[downloadID] = now

@@ -160,7 +160,7 @@ func (s *Service) fetchAndValidate(ctx context.Context, entry *storage.Entry, fi
 				// The link is fine, so a new one would only spend provider
 				// budget. Nothing is memoised, so the next read checks again.
 				return emptyDownloadLink, linkErr
-			} else if s.mayReplace(entry.InfoHash + ":" + filename) {
+			} else if (linkErr.Code == "401" || linkErr.Code == "unauthorized" || linkErr.Code == "404") && s.mayReplace(entry.InfoHash+":"+filename) {
 				// A 401 or 404 is as likely an expired link or a CDN host that
 				// lost track of the file as a file that is gone. Try a new link
 				// before giving up on this read.
@@ -190,10 +190,22 @@ func (s *Service) fetchAndValidate(ctx context.Context, entry *storage.Entry, fi
 // mayReplace reports whether a file's refused link may be replaced now, and
 // records that it was. Callers hold the file's singleflight key.
 func (s *Service) mayReplace(key string) bool {
-	if at, ok := s.replaced.Load(key); ok && time.Since(at) < replaceInterval {
+	now := time.Now()
+	if at, ok := s.replaced.Load(key); ok && now.Sub(at) < replaceInterval {
 		return false
 	}
-	s.replaced.Store(key, time.Now())
+	if s.replaced.Size() >= maxValidatedEntries {
+		s.replaced.Range(func(k string, at time.Time) bool {
+			if now.Sub(at) >= replaceInterval {
+				s.replaced.Delete(k)
+			}
+			return true
+		})
+		if s.replaced.Size() >= maxValidatedEntries {
+			s.replaced.Clear()
+		}
+	}
+	s.replaced.Store(key, now)
 	return true
 }
 
