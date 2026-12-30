@@ -151,6 +151,11 @@ func (s *Service) CleanupQueue(ctx context.Context, name string) error {
 		if s.importBackedOff(name, downloadID) {
 			continue
 		}
+		if ok, wait := s.manualImports.reserve(name, downloadID, time.Now()); !ok {
+			s.logger.Debug().Str("arr", name).Str("download_id", downloadID).
+				Dur("retry_in", wait).Msg("Queue cleanup: manual import deferred by cooldown")
+			continue
+		}
 		err := s.ManualImport(ctx, name, downloadID)
 		switch {
 		case err == nil:

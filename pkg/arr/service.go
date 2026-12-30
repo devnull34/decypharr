@@ -33,6 +33,8 @@ type Service struct {
 	// a manual import again after one found nothing to submit.
 	importMu      sync.Mutex
 	importBackoff map[string]time.Time
+
+	manualImports manualImportGuard
 }
 
 func New() *Service {
